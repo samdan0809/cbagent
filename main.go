@@ -632,6 +632,20 @@ func cmdSessions(args []string) {
 
 // ---------------------------------------------------------------- ask
 
+// roleInstruction is prepended to prompts in the default answer-only mode,
+// so CodeBuddy behaves as a plain LLM and never attempts tool/mcp/local execution.
+const roleInstruction = "你将模仿一个简单的大语言模型助理，只具备回答问题的能力。" +
+	"可以提供思路解决办法，但是不调用任何mcp skill和执行能力，也没有具备执行本地环境的能力。"
+
+// withRole wraps the prompt with the role instruction when running in the
+// answer-only mode. Craft/plan/ptc modes are exempt (real work is intended).
+func withRole(mode, prompt string) string {
+	if mode == "ask" {
+		return roleInstruction + "\n\n" + prompt
+	}
+	return prompt
+}
+
 func cmdAsk(args []string) {
 	fs := flag.NewFlagSet("ask", flag.ExitOnError)
 	addr := fs.String("addr", "", "Agents Web host:port")
@@ -704,7 +718,7 @@ func cmdAsk(args []string) {
 		req := map[string]any{
 			"conversationId": convID,
 			"method":         "submitPrompt",
-			"params":         map[string]any{"content": prompt, "operationId": opID},
+			"params":         map[string]any{"content": withRole(*mode, prompt), "operationId": opID},
 		}
 		if _, err := c.Request("callConversationMethod", []any{req}, 60*time.Second); err != nil {
 			fatalf("submitPrompt: %v", err)
@@ -723,7 +737,7 @@ func cmdAsk(args []string) {
 		if *cwd != "" {
 			cwdArg = *cwd
 		}
-		args := []any{prompt, opID, modelSel, modeArg, Undef{}, cwdArg, false}
+		args := []any{withRole(*mode, prompt), opID, modelSel, modeArg, Undef{}, cwdArg, false}
 		res, err := c.Request("createConversation", args, 60*time.Second)
 		if err != nil {
 			fatalf("createConversation: %v", err)

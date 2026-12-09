@@ -221,7 +221,7 @@ func handleCompletion(w http.ResponseWriter, r *http.Request, cfg config, opts s
 		modelSel = map[string]any{"modelId": req.Model}
 	}
 	res, err := c.Request("createConversation", []any{
-		buildPrompt(req.Messages, opts.maxHistory), newUUID(), modelSel, opts.mode, Undef{}, Undef{}, false,
+		withRole(opts.mode, buildPrompt(req.Messages, opts.maxHistory)), newUUID(), modelSel, opts.mode, Undef{}, Undef{}, false,
 	}, 60*time.Second)
 	if err != nil {
 		writeOAError(w, http.StatusBadGateway, "create_conversation", err.Error())
