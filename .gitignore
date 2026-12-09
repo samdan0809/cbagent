@@ -1,0 +1,14 @@
+# local config contains the client token — never commit
+cbagents.json
+cbagents.json.*
+
+# build artifacts
+*.exe
+*.exe~
+cbagents
+cbagents-*
+dist/
+
+# test / temp
+*.log
+*.tmp
