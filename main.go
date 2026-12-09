@@ -647,6 +647,12 @@ func cmdAsk(args []string) {
 	model := fs.String("model", "", "model id (see `cbagents models`)")
 	fs.Parse(args)
 
+	// default to the answer-only mode: CodeBuddy is used as a pure LLM and must
+	// not execute commands / edit files. Override with -mode craft/plan/ptc.
+	if *mode == "" {
+		*mode = "ask"
+	}
+
 	prompt := strings.TrimSpace(strings.Join(fs.Args(), " "))
 	if prompt == "" {
 		// read prompt from stdin pipe
@@ -677,6 +683,14 @@ func cmdAsk(args []string) {
 	opID := newUUID()
 	if *cid != "" {
 		convID = *cid
+		// keep follow-ups answer-only too (or honor -mode)
+		if _, err := c.Request("callConversationMethod", []any{map[string]any{
+			"conversationId": convID,
+			"method":         "setModeSelection",
+			"params":         map[string]any{"mode": *mode},
+		}}, 30*time.Second); err != nil {
+			fmt.Fprintf(os.Stderr, "[cbagents] setModeSelection warning: %v\n", err)
+		}
 		if *model != "" {
 			sel := map[string]any{"modelId": *model, "autoMode": false}
 			if _, err := c.Request("callConversationMethod", []any{map[string]any{

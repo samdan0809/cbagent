@@ -21,6 +21,7 @@ type serveOptions struct {
 	rm         bool
 	timeout    time.Duration
 	maxHistory int
+	mode       string
 }
 
 type oaMessage struct {
@@ -88,6 +89,7 @@ func cmdServe(args []string) {
 	fs.BoolVar(&opts.rm, "rm", true, "delete conversations after answering")
 	fs.DurationVar(&opts.timeout, "timeout", 10*time.Minute, "max wait per completion")
 	fs.IntVar(&opts.maxHistory, "max-history", 20, "max messages kept from the OpenAI history")
+	fs.StringVar(&opts.mode, "mode", "ask", "conversation mode: ask (answer-only, default) / craft / plan / ptc")
 	fs.Parse(args)
 
 	cfg := loadConfig()
@@ -219,7 +221,7 @@ func handleCompletion(w http.ResponseWriter, r *http.Request, cfg config, opts s
 		modelSel = map[string]any{"modelId": req.Model}
 	}
 	res, err := c.Request("createConversation", []any{
-		buildPrompt(req.Messages, opts.maxHistory), newUUID(), modelSel, Undef{}, Undef{}, Undef{}, false,
+		buildPrompt(req.Messages, opts.maxHistory), newUUID(), modelSel, opts.mode, Undef{}, Undef{}, false,
 	}, 60*time.Second)
 	if err != nil {
 		writeOAError(w, http.StatusBadGateway, "create_conversation", err.Error())

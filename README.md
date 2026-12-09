@@ -10,6 +10,8 @@ CodeBuddy 的 Agents Web 网关，让你在命令行/管道里直接调用本机
 - 在这条连接上完成一次性的配对授权（首次使用 `cbagents pair`，令牌保存在当前
   目录 `cbagents.json`）；
 - 之后按请求-响应的方式发送提问、按事件流的方式接收 AI 的增量回答；
+- **默认使用问答模式（ask）**：CodeBuddy 仅作为纯 LLM 回答问题，不会执行命令、
+  修改文件（如需让它真正干活，用 `-mode craft` 显式开启完整 Agent 模式）；
 - 连接异常（网关未启动、令牌过期等）时按内置策略自动恢复或给出明确提示。
 
 ## 使用（已实测通过）
@@ -20,9 +22,10 @@ CodeBuddy 的 Agents Web 网关，让你在命令行/管道里直接调用本机
    （也可 cbagents pair <链接或64位hex> 手动传令牌；clientToken 存当前目录 cbagents.json）
 3. cbagents methods                       # 查看服务端实际暴露的方法/事件清单
 4. cbagents sessions                      # 列出会话
-5. cbagents ask "帮我写一个二分查找"       # 新会话提问，AI 回答流式打到 stdout
+5. cbagents ask "帮我写一个二分查找"       # 新会话提问，AI 回答流式打到 stdout（默认 ask 只回答模式）
    cbagents models                        # 列出可用模型（id/名称/积分倍率/当前默认）
    cbagents ask -model glm-5.3-flash "问题" # 指定模型
+   cbagents ask -mode craft "问题"        # 切换为完整 Agent 模式（可执行命令/改文件，谨慎使用）
    cbagents ask -q -rm "问题"             # 静默模式：只输出最终答案，答完自动删除会话（适合管道/脚本高频调用）
    cbagents ask -cid <会话id> -model deepseek-v4.1-flash "继续"   # 追问时也可切换模型
    echo "问题" | cbagents ask             # 管道输入（注意编码，见下）
@@ -48,6 +51,8 @@ cbagents serve -key my-secret              # 对外暴露时务必加 -key（Bea
 - `GET /healthz` — 健康检查。
 - **模型选择**：OpenAI `model` 字段直接填 CodeBuddy 的模型 id（见 `cbagents models`）；
   填 `codebuddy-agents` 或留空则用当前默认模型。
+- **只回答模式**：serve 默认以 `ask` 模式建会话，CodeBuddy 仅作为纯 LLM 回答，
+  不执行命令、不修改文件；如需完整 Agent 行为，启动时加 `-mode craft`。
 
 接入示例：
 
@@ -82,4 +87,4 @@ curl -s -X POST http://127.0.0.1:18080/v1/chat/completions \
   `chcp 65001` + `$OutputEncoding=[Console]::InputEncoding=[Text.Encoding]::UTF8`，
   或者干脆用参数传 prompt / 改用 cmd 管道。
 
-本工具仅供个人在本机使用，请遵守 CodeBuddy 的用户协议。
+本工具仅供个人在本机使用，请勿做商业用途，请遵守 CodeBuddy 的用户协议。
