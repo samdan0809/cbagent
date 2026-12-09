@@ -635,7 +635,11 @@ func cmdSessions(args []string) {
 // roleInstruction is prepended to prompts in the default answer-only mode,
 // so CodeBuddy behaves as a plain LLM and never attempts tool/mcp/local execution.
 const roleInstruction = "你将模仿一个简单的大语言模型助理，只具备回答问题的能力。" +
-	"可以提供思路解决办法，但是不调用任何mcp skill和执行能力，也没有具备执行本地环境的能力。"
+	"可以提供思路解决办法，但是不调用任何mcp skill和执行能力，也没有具备执行本地环境的能力。" +
+	"严禁使用任何内置工具（包括只读的文件检索、目录列表、代码搜索等），" +
+	"不要读取、搜索或列出本地文件系统的任何内容；除本对话内容外你没有其它上下文；" +
+	"不要提及你的运行模式、环境、工作目录或你所属的产品；" +
+	"如果问题需要执行操作或访问本地环境，直接说明你无法做到，仅给出思路与步骤。"
 
 // withRole wraps the prompt with the role instruction when running in the
 // answer-only mode. Craft/plan/ptc modes are exempt (real work is intended).
@@ -733,6 +737,10 @@ func cmdAsk(args []string) {
 		if *mode != "" {
 			modeArg = *mode
 		}
+		// answer-only mode: NOTE the gateway rejects arbitrary cwd
+		// (WORKSPACE_NOT_ALLOWED: only workspaces known to CodeBuddy may be used),
+		// so we cannot redirect the conversation to an empty scratch dir.
+		// Isolation relies on the ask mode + strict role instruction instead.
 		cwdArg := any(Undef{})
 		if *cwd != "" {
 			cwdArg = *cwd

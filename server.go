@@ -220,6 +220,8 @@ func handleCompletion(w http.ResponseWriter, r *http.Request, cfg config, opts s
 	if req.Model != "" && req.Model != "codebuddy-agents" {
 		modelSel = map[string]any{"modelId": req.Model}
 	}
+	// NOTE the gateway rejects arbitrary cwd (WORKSPACE_NOT_ALLOWED), so cwd
+	// isolation is not possible; isolation relies on ask mode + role instruction.
 	res, err := c.Request("createConversation", []any{
 		withRole(opts.mode, buildPrompt(req.Messages, opts.maxHistory)), newUUID(), modelSel, opts.mode, Undef{}, Undef{}, false,
 	}, 60*time.Second)
